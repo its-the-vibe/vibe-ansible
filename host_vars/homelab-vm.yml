@@ -1,0 +1,4 @@
+---
+# Per-host feature toggles for homelab-vm
+install_docker: true
+install_rex: true

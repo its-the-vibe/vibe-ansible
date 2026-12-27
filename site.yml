@@ -1,0 +1,9 @@
+---
+- name: Baseline OS patching and drift check
+  ansible.builtin.import_playbook: playbooks/base.yml
+
+- name: Docker Engine and Compose setup
+  ansible.builtin.import_playbook: playbooks/docker.yml
+
+- name: Rex terminal multiplexer server setup
+  ansible.builtin.import_playbook: playbooks/rex.yml

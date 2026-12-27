@@ -1,2 +1,76 @@
-# vibe-ansible
-Ansible for managing my homelab
+# Ansible Homelab Starter
+
+A starter Ansible repository for managing a general-purpose Ubuntu VM (e.g., OCI Ampere A1 over Tailscale SSH) alongside an optional local workstation.
+
+## Project Structure
+
+```text
+ansible-homelab-starter/
+├── README.md
+├── ansible.cfg
+├── inventory.ini.example
+├── site.yml
+├── group_vars/
+│   └── homelab.yml
+├── host_vars/
+│   └── homelab-vm.yml
+└── playbooks/
+    ├── base.yml
+    ├── docker.yml
+    └── rex.yml
+```
+
+## Prerequisites
+
+1. **Ansible installed on your control node** (your laptop/desktop):
+   ```bash
+   # macOS
+   brew install ansible
+
+   # Ubuntu / Debian
+   sudo apt update && sudo apt install -y ansible
+   ```
+2. **Reachability to your VM** over Tailscale SSH (or standard SSH key auth).
+3. **Python 3** available on target Ubuntu hosts (included by default on Ubuntu images).
+
+## Quick Start
+
+1. Copy the example inventory and replace placeholders with your Tailscale IP or MagicDNS hostname:
+   ```bash
+   cp inventory.ini.example inventory.ini
+   ```
+2. Verify connectivity from your control node:
+   ```bash
+   ansible -i inventory.ini homelab -m ping
+   ```
+3. Run a **dry-run drift check** first (no changes made):
+   ```bash
+   ansible-playbook -i inventory.ini site.yml --check --diff
+   ```
+4. Apply the full playbook:
+   ```bash
+   ansible-playbook -i inventory.ini site.yml
+   ```
+
+## Common Commands
+
+- **Run only one playbook:**
+  ```bash
+  ansible-playbook -i inventory.ini playbooks/docker.yml
+  ansible-playbook -i inventory.ini playbooks/rex.yml
+  ```
+- **Target a single host:**
+  ```bash
+  ansible-playbook -i inventory.ini site.yml --limit homelab-vm
+  ```
+- **Preview which hosts a playbook will touch:**
+  ```bash
+  ansible-playbook -i inventory.ini site.yml --list-hosts
+  ```
+
+## Notes
+
+- **Control node vs. target host:** Run Ansible from your laptop or a CI runner against the VM in `inventory.ini`. Only use `ansible_connection=local` if you intentionally want to manage the local machine itself.
+- **Keep `inventory.ini` out of Git** if you add private IPs or host-specific secrets; commit `inventory.ini.example` instead.
+- **Reboots:** `playbooks/base.yml` checks `/var/run/reboot-required` and reports it without force-rebooting the VM.
+- **Docker group membership:** Adding a user to the `docker` group takes effect on the next SSH login session.

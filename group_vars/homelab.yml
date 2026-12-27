@@ -1,0 +1,8 @@
+---
+# Shared variables for all hosts in the [homelab] group
+target_user: ubuntu
+docker_users:
+  - ubuntu
+rex_user: ubuntu
+rex_install_url: "https://pkgs.superlogical.com/rex/install.sh"
+rex_force_reinstall: false

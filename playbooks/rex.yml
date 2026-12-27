@@ -1,0 +1,45 @@
+---
+- name: Ensure Rex server is installed on Ubuntu
+  hosts: homelab
+
+  tasks:
+    - name: Skip Rex tasks if disabled for host
+      ansible.builtin.meta: end_host
+      when: not (install_rex | default(false) | bool)
+
+    - name: Check installed rex binary
+      ansible.builtin.command:
+        cmd: rex version
+      register: rex_version
+      changed_when: false
+      failed_when: false
+
+    - name: Install Rex via official script
+      become: true
+      ansible.builtin.shell: |
+        set -euo pipefail
+        curl -fsSL "{{ rex_install_url }}" | sh
+      args:
+        executable: /bin/bash
+      when: rex_version.rc != 0 or (rex_force_reinstall | default(false) | bool)
+      register: rex_install
+
+    - name: Enable systemd lingering for Rex user
+      become: true
+      ansible.builtin.command:
+        cmd: "loginctl enable-linger {{ rex_user }}"
+      register: linger_result
+      changed_when: "'already enabled' not in (linger_result.stdout | default(''))"
+      failed_when: false
+
+    - name: Register Rex user server
+      become: true
+      become_user: "{{ rex_user }}"
+      ansible.builtin.command:
+        cmd: rex server install
+      environment:
+        XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.user_uid | default(1000) }}"
+      when: rex_install is changed or rex_version.rc != 0
+      register: rex_server_install
+      changed_when: rex_server_install.rc == 0
+      failed_when: false

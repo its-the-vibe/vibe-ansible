@@ -1,0 +1,8 @@
+# Copy this file to inventory.ini and update values for your environment.
+
+[homelab]
+homelab-vm ansible_host=<tailscale-ip-or-magicdns> ansible_user=ubuntu
+
+# Optional: manage your local laptop/desktop with the same repo
+[workstations]
+# laptop ansible_connection=local
