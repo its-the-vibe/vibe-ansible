@@ -1,0 +1,36 @@
+---
+- name: Install and configure Grafana Alloy (metrics-only)
+  hosts: homelab
+  become: true
+  vars_files:
+    - ../group_vars/vault.yml
+
+  tasks:
+    - name: Deploy Grafana Alloy
+      ansible.builtin.include_role:
+        name: grafana.grafana.alloy
+      vars:
+        # alloy_version: "latest"
+        alloy_systemd_override:
+          Service:
+            MemoryHigh: "128M"
+            MemoryMax: "192M"
+        alloy_config: |
+          prometheus.exporter.unix "host" {}
+
+          prometheus.scrape "host" {
+            targets         = prometheus.exporter.unix.host.targets
+            forward_to      = [prometheus.remote_write.grafana_cloud.receiver]
+            scrape_interval = "60s"
+          }
+
+          prometheus.remote_write "grafana_cloud" {
+            endpoint {
+              url = "{{ grafana_cloud_prom_remote_write_url }}"
+
+              basic_auth {
+                username = "{{ grafana_cloud_prom_username }}"
+                password = "{{ grafana_cloud_prom_token }}"
+              }
+            }
+          }
