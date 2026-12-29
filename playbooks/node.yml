@@ -1,0 +1,40 @@
+---
+- name: Install Node.js and npm on Ubuntu hosts
+  hosts: homelab
+  become: true
+
+  tasks:
+    - name: Verify the host is Ubuntu 26.04 or newer
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['system'] == 'Linux'
+          - ansible_facts['distribution'] == 'Ubuntu'
+          - ansible_facts['distribution_major_version'] | int >= 26
+        fail_msg: This playbook requires Ubuntu 26.04 or newer for Node.js 22 from the Ubuntu archive.
+
+    - name: Install Node.js and npm
+      ansible.builtin.apt:
+        name:
+          - nodejs
+          - npm
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Check Node.js version
+      ansible.builtin.command: node --version
+      register: node_version
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Check npm availability
+      ansible.builtin.command: npm --version
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Verify Node.js meets the Copilot CLI requirement
+      ansible.builtin.assert:
+        that:
+          - (node_version.stdout | regex_replace('^v', '')) is version('22.0.0', '>=')
+        fail_msg: The installed Node.js version must be 22 or later for GitHub Copilot CLI.
+      when: not ansible_check_mode

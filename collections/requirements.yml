@@ -1,4 +1,5 @@
 ---
 collections:
+  - name: community.general
   - name: grafana.grafana
   - name: ansible.utils

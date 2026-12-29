@@ -16,7 +16,9 @@ ansible-homelab-starter/
 │   └── homelab-vm.yml
 └── playbooks/
     ├── base.yml
+    ├── copilot.yml
     ├── docker.yml
+    ├── node.yml
     └── rex.yml
 ```
 
@@ -32,6 +34,7 @@ ansible-homelab-starter/
    ```
 2. **Reachability to your VM** over Tailscale SSH (or standard SSH key auth).
 3. **Python 3** available on target Ubuntu hosts (included by default on Ubuntu images).
+4. **Linux Copilot CLI targets:** Run `playbooks/node.yml` first to install Node.js 22+ and npm on Ubuntu 26.04+.
 
 ## Quick Start
 
@@ -43,11 +46,15 @@ ansible-homelab-starter/
    ```bash
    ansible -i inventory.ini homelab -m ping
    ```
-3. Run a **dry-run drift check** first (no changes made):
+3. If the required collections are not installed, install them from the requirements file:
+   ```bash
+   ansible-galaxy collection install -r collections/requirements.yml
+   ```
+4. Run a **dry-run drift check** first (no changes made):
    ```bash
    ansible-playbook -i inventory.ini site.yml --check --diff
    ```
-4. Apply the full playbook:
+5. Apply the full playbook:
    ```bash
    ansible-playbook -i inventory.ini site.yml
    ```
@@ -57,6 +64,8 @@ ansible-homelab-starter/
 - **Run only one playbook:**
   ```bash
   ansible-playbook -i inventory.ini playbooks/docker.yml
+  ansible-playbook -i inventory.ini playbooks/node.yml
+  ansible-playbook -i inventory.ini playbooks/copilot.yml
   ansible-playbook -i inventory.ini playbooks/rex.yml
   ```
 - **Target a single host:**
@@ -74,3 +83,5 @@ ansible-homelab-starter/
 - **Keep `inventory.ini` out of Git** if you add private IPs or host-specific secrets; commit `inventory.ini.example` instead.
 - **Reboots:** `playbooks/base.yml` checks `/var/run/reboot-required` and reports it without force-rebooting the VM.
 - **Docker group membership:** Adding a user to the `docker` group takes effect on the next SSH login session.
+- **Copilot CLI:** `playbooks/copilot.yml` detects Linux or macOS; Linux uses npm and macOS uses the Homebrew cask. This playbook is opt-in and is not included in `site.yml`.
+

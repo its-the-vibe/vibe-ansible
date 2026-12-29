@@ -1,0 +1,58 @@
+---
+- name: Install GitHub Copilot CLI
+  hosts: all
+  gather_facts: true
+
+  tasks:
+    - name: Verify the operating system is supported
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['system'] in ['Linux', 'Darwin']
+        fail_msg: GitHub Copilot CLI installation is supported here only on Linux and macOS.
+
+    - name: Check Node.js version on Linux
+      ansible.builtin.command: node --version
+      register: copilot_node_version
+      changed_when: false
+      failed_when: false
+      become: true
+      check_mode: false
+      when: ansible_facts['system'] == 'Linux'
+
+    - name: Check npm availability on Linux
+      ansible.builtin.command: npm --version
+      register: copilot_npm_version
+      changed_when: false
+      failed_when: false
+      become: true
+      check_mode: false
+      when: ansible_facts['system'] == 'Linux'
+
+    - name: Verify Linux prerequisites
+      ansible.builtin.assert:
+        that:
+          - copilot_node_version.rc == 0
+          - copilot_npm_version.rc == 0
+        fail_msg: Run playbooks/node.yml to install Node.js 22 or later and npm before installing Copilot CLI.
+      when: ansible_facts['system'] == 'Linux'
+
+    - name: Verify Node.js meets the Copilot CLI requirement
+      ansible.builtin.assert:
+        that:
+          - (copilot_node_version.stdout | regex_replace('^v', '')) is version('22.0.0', '>=')
+        fail_msg: GitHub Copilot CLI requires Node.js 22 or later on Linux hosts.
+      when: ansible_facts['system'] == 'Linux'
+
+    - name: Install GitHub Copilot CLI with npm on Linux
+      community.general.npm:
+        name: "@github/copilot"
+        global: true
+        state: present
+      become: true
+      when: ansible_facts['system'] == 'Linux'
+
+    - name: Install GitHub Copilot CLI with Homebrew on macOS
+      community.general.homebrew_cask:
+        name: copilot-cli
+        state: present
+      when: ansible_facts['system'] == 'Darwin'
