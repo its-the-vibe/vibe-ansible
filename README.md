@@ -18,6 +18,7 @@ ansible-homelab-starter/
     ├── base.yml
     ├── copilot.yml
     ├── docker.yml
+    ├── go.yml
     ├── node.yml
     └── rex.yml
 ```
@@ -64,6 +65,8 @@ ansible-homelab-starter/
 - **Run only one playbook:**
   ```bash
   ansible-playbook -i inventory.ini playbooks/docker.yml
+  ansible-playbook -i inventory.ini playbooks/go.yml
+  ansible-playbook -i inventory.ini playbooks/go.yml -e go_latest_stable=true
   ansible-playbook -i inventory.ini playbooks/node.yml
   ansible-playbook -i inventory.ini playbooks/copilot.yml
   ansible-playbook -i inventory.ini playbooks/rex.yml
@@ -84,4 +87,5 @@ ansible-homelab-starter/
 - **Reboots:** `playbooks/base.yml` checks `/var/run/reboot-required` and reports it without force-rebooting the VM.
 - **Docker group membership:** Adding a user to the `docker` group takes effect on the next SSH login session.
 - **Copilot CLI:** `playbooks/copilot.yml` detects Linux or macOS; Linux uses npm and macOS uses the Homebrew cask. This playbook is opt-in and is not included in `site.yml`.
+- **Go:** `playbooks/go.yml` installs a pinned, SHA-256-verified official Go archive on Linux by default. Pass `-e go_latest_stable=true` to use the latest stable release from Go's official metadata. macOS uses the `go` Homebrew formula. This playbook is opt-in and not included in `site.yml`.
 

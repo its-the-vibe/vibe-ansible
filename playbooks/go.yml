@@ -1,0 +1,148 @@
+---
+- name: Install Go
+  hosts: all
+  gather_facts: true
+
+  vars:
+    go_latest_stable: false
+    go_pinned_version: "1.27.5"
+    go_pinned_linux_sha256:
+      amd64: 174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91
+      arm64: 6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb
+
+  tasks:
+    - name: Verify the operating system is supported
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['system'] in ['Linux', 'Darwin']
+        fail_msg: Go installation is supported here only on Linux and macOS.
+
+    - name: Verify Linux architecture is supported
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['architecture'] in ['x86_64', 'aarch64']
+        fail_msg: The Linux Go archive is configured for x86_64 and aarch64.
+      when: ansible_facts['system'] == 'Linux'
+
+    - name: Set the Go archive architecture
+      ansible.builtin.set_fact:
+        go_linux_arch: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_facts['architecture']] }}"
+      when: ansible_facts['system'] == 'Linux'
+
+    - name: Fetch official Go release metadata
+      ansible.builtin.uri:
+        url: https://go.dev/dl/?mode=json
+        return_content: true
+        status_code: 200
+      register: go_release_metadata
+      check_mode: false
+      when:
+        - ansible_facts['system'] == 'Linux'
+        - go_latest_stable | bool
+
+    - name: Verify stable Go release metadata is available
+      ansible.builtin.assert:
+        that:
+          - go_release_metadata.json | selectattr('stable', 'equalto', true) | list | length > 0
+        fail_msg: No stable Go release was found in the official Go download metadata.
+      when:
+        - ansible_facts['system'] == 'Linux'
+        - go_latest_stable | bool
+
+    - name: Select the latest stable Go release
+      ansible.builtin.set_fact:
+        go_latest_release: "{{ go_release_metadata.json | selectattr('stable', 'equalto', true) | first }}"
+      when:
+        - ansible_facts['system'] == 'Linux'
+        - go_latest_stable | bool
+
+    - name: Find the latest stable Linux archive for this architecture
+      ansible.builtin.set_fact:
+        go_latest_linux_archives: >-
+          {{ go_latest_release.files
+          | selectattr('filename', 'equalto', go_latest_release.version ~ '.linux-' ~ go_linux_arch ~ '.tar.gz')
+          | list }}
+      when:
+        - ansible_facts['system'] == 'Linux'
+        - go_latest_stable | bool
+
+    - name: Verify a Linux archive is available for this architecture
+      ansible.builtin.assert:
+        that:
+          - go_latest_linux_archives | length > 0
+        fail_msg: No stable Go archive is available for this Linux architecture.
+      when:
+        - ansible_facts['system'] == 'Linux'
+        - go_latest_stable | bool
+
+    - name: Set the latest stable Go version and checksum
+      ansible.builtin.set_fact:
+        go_install_version: "{{ go_latest_release.version | regex_replace('^go', '') }}"
+        go_install_sha256: "{{ go_latest_linux_archives[0]['sha256'] }}"
+      when:
+        - ansible_facts['system'] == 'Linux'
+        - go_latest_stable | bool
+
+    - name: Set the pinned Go version and checksum
+      ansible.builtin.set_fact:
+        go_install_version: "{{ go_pinned_version }}"
+        go_install_sha256: "{{ go_pinned_linux_sha256[go_linux_arch] }}"
+      when:
+        - ansible_facts['system'] == 'Linux'
+        - not (go_latest_stable | bool)
+
+    - name: Check installed Go version
+      ansible.builtin.command: /usr/local/go/bin/go version
+      register: go_installed
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      become: true
+      when: ansible_facts['system'] == 'Linux'
+
+    - name: Download the official Go archive
+      ansible.builtin.get_url:
+        url: "https://go.dev/dl/go{{ go_install_version }}.linux-{{ go_linux_arch }}.tar.gz"
+        dest: "/tmp/go{{ go_install_version }}.linux-{{ go_linux_arch }}.tar.gz"
+        checksum: "sha256:{{ go_install_sha256 }}"
+        mode: "0644"
+      become: true
+      when:
+        - ansible_facts['system'] == 'Linux'
+        - go_installed.rc != 0 or ('go' ~ go_install_version) not in go_installed.stdout
+
+    - name: Remove a different existing Go version
+      ansible.builtin.file:
+        path: /usr/local/go
+        state: absent
+      become: true
+      when:
+        - ansible_facts['system'] == 'Linux'
+        - go_installed.rc != 0 or ('go' ~ go_install_version) not in go_installed.stdout
+
+    - name: Extract the official Go archive
+      ansible.builtin.unarchive:
+        src: "/tmp/go{{ go_version }}.linux-{{ go_linux_arch }}.tar.gz"
+        dest: /usr/local
+        remote_src: true
+      become: true
+      when:
+        - ansible_facts['system'] == 'Linux'
+        - go_installed.rc != 0 or ('go' ~ go_install_version) not in go_installed.stdout
+
+    - name: Add Go to the system PATH
+      ansible.builtin.copy:
+        dest: /etc/profile.d/go.sh
+        content: |
+          export PATH="/usr/local/go/bin:$PATH"
+        owner: root
+        group: root
+        mode: "0644"
+      become: true
+      when: ansible_facts['system'] == 'Linux'
+
+    - name: Install Go with Homebrew on macOS
+      community.general.homebrew:
+        name: go
+        state: present
+      when: ansible_facts['system'] == 'Darwin'
