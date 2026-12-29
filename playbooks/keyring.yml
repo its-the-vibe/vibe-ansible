@@ -1,0 +1,22 @@
+---
+- name: Install Secret Service keyring support
+  hosts: homelab
+  become: true
+
+  tasks:
+    - name: Verify the host uses a Debian-based Linux distribution
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['system'] == 'Linux'
+          - ansible_facts['os_family'] == 'Debian'
+        fail_msg: This playbook installs Secret Service keyring packages on Debian-based Linux hosts.
+
+    - name: Install libsecret tools and GNOME Keyring
+      ansible.builtin.apt:
+        name:
+          - libsecret-tools
+          - gnome-keyring
+          - python3-secretstorage
+        state: present
+        update_cache: true
+        cache_valid_time: 3600

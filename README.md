@@ -20,6 +20,7 @@ ansible-homelab-starter/
     ├── docker.yml
     ├── go.yml
     ├── gh.yml
+    ├── keyring.yml
     ├── node.yml
     └── rex.yml
 ```
@@ -69,6 +70,7 @@ ansible-homelab-starter/
   ansible-playbook -i inventory.ini playbooks/gh.yml
   ansible-playbook -i inventory.ini playbooks/go.yml
   ansible-playbook -i inventory.ini playbooks/go.yml -e go_latest_stable=true
+  ansible-playbook -i inventory.ini playbooks/keyring.yml
   ansible-playbook -i inventory.ini playbooks/node.yml
   ansible-playbook -i inventory.ini playbooks/copilot.yml
   ansible-playbook -i inventory.ini playbooks/rex.yml
@@ -91,4 +93,5 @@ ansible-homelab-starter/
 - **Copilot CLI:** `playbooks/copilot.yml` detects Linux or macOS; Linux uses npm and macOS uses the Homebrew cask. This playbook is opt-in and is not included in `site.yml`.
 - **Go:** `playbooks/go.yml` installs a pinned, SHA-256-verified official Go archive on Linux by default. Pass `-e go_latest_stable=true` to use the latest stable release from Go's official metadata. macOS uses the `go` Homebrew formula. This playbook is opt-in and not included in `site.yml`.
 - **GitHub CLI:** `playbooks/gh.yml` installs `gh` from GitHub's signed apt repository on Debian-based Linux and with Homebrew on macOS. Run `gh auth login` separately to authenticate.
+- **Secret Service keyring:** `playbooks/keyring.yml` installs `libsecret-tools` and `gnome-keyring` on the homelab Linux hosts. It does not initialize or unlock a user keyring; on a headless host, `gh` may fall back to storing credentials in plaintext if no unlocked Secret Service is available.
 
