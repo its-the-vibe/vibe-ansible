@@ -1,0 +1,79 @@
+---
+- name: Install GitHub CLI
+  hosts: all
+  gather_facts: true
+
+  tasks:
+    - name: Verify the operating system is supported
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['system'] in ['Linux', 'Darwin']
+        fail_msg: GitHub CLI installation is supported here only on Linux and macOS.
+
+    - name: Verify Linux uses a Debian-based distribution
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['os_family'] == 'Debian'
+        fail_msg: The Linux GitHub CLI installation uses the Debian/Ubuntu package manager.
+      when: ansible_facts['system'] == 'Linux'
+
+    - name: Verify Linux architecture is supported
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['architecture'] in ['x86_64', 'aarch64']
+        fail_msg: The GitHub CLI apt repository is configured for x86_64 and aarch64.
+      when: ansible_facts['system'] == 'Linux'
+
+    - name: Install apt repository prerequisites
+      ansible.builtin.apt:
+        name:
+          - ca-certificates
+          - python3-debian
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+      become: true
+      when: ansible_facts['system'] == 'Linux'
+
+    - name: Ensure /etc/apt/keyrings exists
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+      become: true
+      when: ansible_facts['system'] == 'Linux'
+
+    - name: Download GitHub CLI archive keyring
+      ansible.builtin.get_url:
+        url: https://cli.github.com/packages/githubcli-archive-keyring.gpg
+        dest: /etc/apt/keyrings/githubcli-archive-keyring.gpg
+        mode: "0644"
+      become: true
+      when: ansible_facts['system'] == 'Linux'
+
+    - name: Add GitHub CLI apt repository
+      ansible.builtin.deb822_repository:
+        name: github-cli
+        types: deb
+        uris: https://cli.github.com/packages
+        suites: stable
+        components: main
+        architectures: "{{ ansible_facts['architecture'] | replace('aarch64', 'arm64') | replace('x86_64', 'amd64') }}"
+        signed_by: /etc/apt/keyrings/githubcli-archive-keyring.gpg
+        state: present
+      become: true
+      when: ansible_facts['system'] == 'Linux'
+
+    - name: Install GitHub CLI on Linux
+      ansible.builtin.apt:
+        name: gh
+        state: present
+        update_cache: true
+      become: true
+      when: ansible_facts['system'] == 'Linux'
+
+    - name: Install GitHub CLI with Homebrew on macOS
+      community.general.homebrew:
+        name: gh
+        state: present
+      when: ansible_facts['system'] == 'Darwin'

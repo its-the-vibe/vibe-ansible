@@ -19,6 +19,7 @@ ansible-homelab-starter/
     ├── copilot.yml
     ├── docker.yml
     ├── go.yml
+    ├── gh.yml
     ├── node.yml
     └── rex.yml
 ```
@@ -65,6 +66,7 @@ ansible-homelab-starter/
 - **Run only one playbook:**
   ```bash
   ansible-playbook -i inventory.ini playbooks/docker.yml
+  ansible-playbook -i inventory.ini playbooks/gh.yml
   ansible-playbook -i inventory.ini playbooks/go.yml
   ansible-playbook -i inventory.ini playbooks/go.yml -e go_latest_stable=true
   ansible-playbook -i inventory.ini playbooks/node.yml
@@ -88,4 +90,5 @@ ansible-homelab-starter/
 - **Docker group membership:** Adding a user to the `docker` group takes effect on the next SSH login session.
 - **Copilot CLI:** `playbooks/copilot.yml` detects Linux or macOS; Linux uses npm and macOS uses the Homebrew cask. This playbook is opt-in and is not included in `site.yml`.
 - **Go:** `playbooks/go.yml` installs a pinned, SHA-256-verified official Go archive on Linux by default. Pass `-e go_latest_stable=true` to use the latest stable release from Go's official metadata. macOS uses the `go` Homebrew formula. This playbook is opt-in and not included in `site.yml`.
+- **GitHub CLI:** `playbooks/gh.yml` installs `gh` from GitHub's signed apt repository on Debian-based Linux and with Homebrew on macOS. Run `gh auth login` separately to authenticate.
 
